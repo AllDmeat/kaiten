@@ -69,8 +69,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-configuration",
       "state" : {
-        "revision" : "0b0c23215764302f7db752b079c024fbaff12e62",
-        "version" : "1.5.0"
+        "revision" : "cd1d17ab39db8103d98114b67fe6ee63bb125c2e",
+        "version" : "1.5.2"
       }
     },
     {

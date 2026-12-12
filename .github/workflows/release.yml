@@ -81,7 +81,9 @@ jobs:
           if [ -n "${{ matrix.swift-sdk }}" ]; then
             # Linking musl statically keeps the runner image's glibc version from becoming
             # the minimum a user's system must have.
-            SDK_FLAG="--swift-sdk ${{ matrix.swift-sdk }}"
+            # Debug info from the SDK's static libraries would more than double the archive;
+            # function names stay, so crash traces remain readable.
+            SDK_FLAG="--swift-sdk ${{ matrix.swift-sdk }} -Xlinker --strip-debug"
           fi
           # --show-bin-path is called first (no compilation, just prints the path)
           # to avoid invoking swift build twice.

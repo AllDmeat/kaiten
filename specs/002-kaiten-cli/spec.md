@@ -361,6 +361,9 @@ stdout confirms it works.
 - **NFR-003**: Security-sensitive inputs in CLI UX/documentation MUST follow
   least-exposure principles. Examples and docs MUST avoid recommending
   command-line token literals as the primary workflow.
+- **NFR-004**: Linux release binaries MUST be statically linked, so they run
+  regardless of the system's C library or its version. HTTPS still relies on
+  the system's CA certificates.
 
 ## Success Criteria *(mandatory)*
 

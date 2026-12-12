@@ -82,7 +82,7 @@ An AI agent retrieves information about custom card properties — their definit
 - **FR-007**: The server MUST be the `kaiten-mcp` executable target of this package and depend on the in-repo `KaitenSDK` target, without duplicating business logic
 - **FR-008**: The server MUST build with the Swift toolchain pinned in `mise.toml` on macOS and Linux
 - **FR-009**: The package CI MUST test the server and build its release binary on macOS and Linux
-- **FR-010**: The release workflow MUST put the `kaiten-mcp` binary into the same per-platform archive as the `kaiten` CLI, stamped with the release tag as its version
+- **FR-010**: The release workflow MUST put the `kaiten-mcp` binary into the same per-platform archive as the `kaiten` CLI, stamped with the release tag as its version and, on Linux, statically linked like the CLI
 - **FR-011**: `docs/mcp.md` MUST describe the server and list every tool; `docs/mcp-integration-guide.md` MUST show how to connect it to AI tools
 
 ### Key Entities

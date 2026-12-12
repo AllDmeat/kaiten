@@ -1577,7 +1577,7 @@ the skill when a task looks relevant, rather than loading it into every session.
 
 ## Requirements
 
-- Running the CLI: no runtime dependencies. Release binaries support macOS 15+ on ARM and Linux on x86-64 or ARM.
+- Running the CLI: release binaries support macOS 15+ on ARM and any Linux distribution on x86-64 or ARM. Linux binaries are statically linked and need only the system's CA certificates (the `ca-certificates` package).
 - Building from source or using the library: Swift 6.2+.
 - Using the library: iOS 18+ or macOS 15+.
 

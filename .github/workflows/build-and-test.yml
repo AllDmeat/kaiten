@@ -27,17 +27,17 @@ jobs:
             os: macos-26
             bin-name: kaiten
             archive-suffix: darwin_arm64
-            static-swift-stdlib: false
+            swift-sdk: ""
           - name: Linux x86_64
             os: ubuntu-latest
             bin-name: kaiten
             archive-suffix: linux_x86_64
-            static-swift-stdlib: true
+            swift-sdk: x86_64-swift-linux-musl
           - name: Linux ARM64
             os: ubuntu-24.04-arm
             bin-name: kaiten
             archive-suffix: linux_arm64
-            static-swift-stdlib: true
+            swift-sdk: aarch64-swift-linux-musl
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -46,9 +46,9 @@ jobs:
         uses: jdx/mise-action@v5
         # Installs Swift (pinned in mise.toml) along with node + playwright.
 
-      - name: Install system dependencies (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
+      - name: Install Static Linux SDK
+        if: matrix.swift-sdk != ''
+        run: mise run install-static-linux-sdk
 
       - name: Restore SPM cache
         id: cache-spm
@@ -77,19 +77,26 @@ jobs:
       - name: Build release binary
         id: build
         run: |
-          STATIC_FLAG=""
-          if [ "${{ matrix.static-swift-stdlib }}" = "true" ]; then
-            # --build-system native works around swift-build in Swift 6.4.0 failing to link
-            # Foundation statically on Linux (swiftlang/swift-build#1764, fixed in 6.4.x by
-            # swift-build#1770). Drop it once the pinned Swift includes that fix.
-            STATIC_FLAG="--static-swift-stdlib --build-system native"
+          SDK_FLAG=""
+          if [ -n "${{ matrix.swift-sdk }}" ]; then
+            # Linking musl statically keeps the runner image's glibc version from becoming
+            # the minimum a user's system must have.
+            SDK_FLAG="--swift-sdk ${{ matrix.swift-sdk }}"
           fi
           # --show-bin-path is called first (no compilation, just prints the path)
           # to avoid invoking swift build twice.
-          BIN_PATH="$(swift build -c release --product "$PRODUCT_NAME" $STATIC_FLAG --show-bin-path)"
-          swift build -c release --product "$PRODUCT_NAME" $STATIC_FLAG
-          swift build -c release --product "$MCP_PRODUCT_NAME" $STATIC_FLAG
+          BIN_PATH="$(swift build -c release --product "$PRODUCT_NAME" $SDK_FLAG --show-bin-path)"
+          swift build -c release --product "$PRODUCT_NAME" $SDK_FLAG
+          swift build -c release --product "$MCP_PRODUCT_NAME" $SDK_FLAG
           echo "bin-path=$BIN_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Check Linux binaries are static and run
+        if: matrix.swift-sdk != ''
+        run: |
+          for product in "$PRODUCT_NAME" "$MCP_PRODUCT_NAME"; do
+            file "${{ steps.build.outputs.bin-path }}/$product" | grep "statically linked"
+          done
+          "${{ steps.build.outputs.bin-path }}/$PRODUCT_NAME" --version
 
       - name: Package binary
         id: package

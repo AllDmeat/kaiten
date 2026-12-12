@@ -6,7 +6,16 @@ lockfile = true
 node = "latest"
 "npm:playwright" = "latest"
 # Pinned so local development and CI use the same Swift toolchain.
+# The Static Linux SDK below must match this version exactly: bump both together.
 swift = "6.4.0"
+
+[tasks.install-static-linux-sdk]
+description = "Install the Swift SDK that release builds use for static Linux binaries"
+run = '''
+swift sdk install \
+  https://download.swift.org/swift-6.4.0-release/static-sdk/swift-6.4.0-RELEASE/swift-6.4.0-RELEASE_static-linux-0.1.0.artifactbundle.tar.gz \
+  --checksum 47d2fd89eebfdf9eb4d536b6710414297f755c17926cdebc4742c08982b40a9e
+'''
 
 [tasks.kaiten-docs-install-browsers]
 description = "Install Playwright Chromium browser binaries"

@@ -18,17 +18,17 @@ jobs:
             name: macOS ARM64
             archive-suffix: darwin_arm64
             bin-name: kaiten
-            static-swift-stdlib: false
+            swift-sdk: ""
           - os: ubuntu-latest
             name: Linux x86_64
             archive-suffix: linux_x86_64
             bin-name: kaiten
-            static-swift-stdlib: true
+            swift-sdk: x86_64-swift-linux-musl
           - os: ubuntu-24.04-arm
             name: Linux ARM64
             archive-suffix: linux_arm64
             bin-name: kaiten
-            static-swift-stdlib: true
+            swift-sdk: aarch64-swift-linux-musl
     name: Build (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -42,9 +42,9 @@ jobs:
         uses: jdx/mise-action@v5
         # Installs Swift (pinned in mise.toml) along with node + playwright.
 
-      - name: Install system dependencies (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
+      - name: Install Static Linux SDK
+        if: matrix.swift-sdk != ''
+        run: mise run install-static-linux-sdk
 
       - name: Restore SPM cache
         id: cache-spm
@@ -77,18 +77,17 @@ jobs:
       - name: Build release binary
         id: build
         run: |
-          STATIC_FLAG=""
-          if [ "${{ matrix.static-swift-stdlib }}" = "true" ]; then
-            # --build-system native works around swift-build in Swift 6.4.0 failing to link
-            # Foundation statically on Linux (swiftlang/swift-build#1764, fixed in 6.4.x by
-            # swift-build#1770). Drop it once the pinned Swift includes that fix.
-            STATIC_FLAG="--static-swift-stdlib --build-system native"
+          SDK_FLAG=""
+          if [ -n "${{ matrix.swift-sdk }}" ]; then
+            # Linking musl statically keeps the runner image's glibc version from becoming
+            # the minimum a user's system must have.
+            SDK_FLAG="--swift-sdk ${{ matrix.swift-sdk }}"
           fi
           # --show-bin-path is called first (no compilation, just prints the path)
           # to avoid invoking swift build twice.
-          BIN_PATH="$(swift build -c release --product "$PRODUCT_NAME" $STATIC_FLAG --show-bin-path)"
-          swift build -c release --product "$PRODUCT_NAME" $STATIC_FLAG
-          swift build -c release --product "$MCP_PRODUCT_NAME" $STATIC_FLAG
+          BIN_PATH="$(swift build -c release --product "$PRODUCT_NAME" $SDK_FLAG --show-bin-path)"
+          swift build -c release --product "$PRODUCT_NAME" $SDK_FLAG
+          swift build -c release --product "$MCP_PRODUCT_NAME" $SDK_FLAG
           VERSION="$("$BIN_PATH/$PRODUCT_NAME" --version)"
           if [ "$VERSION" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Built binary reports version '$VERSION', expected '$GITHUB_REF_NAME'"

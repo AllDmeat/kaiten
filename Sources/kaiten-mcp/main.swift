@@ -51,11 +51,11 @@ let server = Server(
 
 // MARK: - Handlers
 
-await server.withMethodHandler(ListTools.self) { _ in
+await server.setHandler(for: ListTools.self) { _, _ in
   .init(tools: allTools)
 }
 
-await server.withMethodHandler(CallTool.self) { params in
+await server.setHandler(for: CallTool.self) { params, _ in
   await handleToolCall(params)
 }
 
@@ -63,7 +63,7 @@ await server.withMethodHandler(CallTool.self) { params in
 
 let transport = StdioTransport()
 try await server.start(transport: transport)
-await server.waitUntilCompleted()
+try await server.waitUntilFinished()
 
 // MARK: - Helpers
 
@@ -233,8 +233,6 @@ enum ToolError: Error, CustomStringConvertible {
     return arr.map { jsonValueToAny($0) }
   case .object(let obj):
     return obj.mapValues { jsonValueToAny($0) }
-  case .data(_, let data):
-    return data.base64EncodedString()
   }
 }
 
